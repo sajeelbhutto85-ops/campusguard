@@ -100,8 +100,20 @@ class ItemController extends Controller
         }
 
         $item->load(['category', 'user']);
+        $user = $request->user();
+        $isOwnerOrAdmin = $user !== null
+            && ($user->isAdmin() || $item->user_id === $user->id);
+        $submittedClaim = null;
 
-        return view('items.show', compact('item'));
+        if ($isOwnerOrAdmin) {
+            $item->load(['claims.claimant']);
+        } elseif ($user !== null && $item->type === 'found') {
+            $submittedClaim = $item->claims()
+                ->where('claimant_id', $user->id)
+                ->first();
+        }
+
+        return view('items.show', compact('item', 'submittedClaim'));
     }
 
     public function edit(Item $item): View
